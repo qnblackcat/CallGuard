@@ -6,7 +6,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME = CallGuard
 
-CallGuard_FILES = Tweak.x TweakPhone.x CGPolicy.m CGShared.m CGLog.m
+CallGuard_FILES = Tweak.x TweakPhone.x TweakRecentsTime.xm CGPolicy.m CGShared.m CGLog.m
 CallGuard_FRAMEWORKS = UserNotifications
 CallGuard_CFLAGS = -fobjc-arc
 
