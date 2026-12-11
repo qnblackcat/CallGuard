@@ -13,8 +13,6 @@ static NSString *const CGRecordSeparator = @"\x1e";
 static NSArray<NSString *> *CGLogDirectories(void) {
 	return @[
 		jbroot(@"/var/mobile/Library/Caches/CallGuard"),
-		jbroot(@"/var/mobile/Library/CallGuard/Logs"),
-		jbroot(@"/var/tmp/CallGuard"),
 		@"/var/mobile/tmp/CallGuard",
 	];
 }
