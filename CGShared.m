@@ -45,6 +45,16 @@ BOOL CGPrefBool(NSString *key, BOOL fallback) {
 	return [value respondsToSelector:@selector(boolValue)] ? [value boolValue] : fallback;
 }
 
+NSUInteger CGRecentsCountOrDefault(uint64_t count) {
+	return count >= 100 && count <= 1000 && count % 100 == 0 ? (NSUInteger)count : 0;
+}
+
+NSUInteger CGPrefRecentsCount(void) {
+	id value = CGPrefObject(@"RecentsCount");
+	if (![value isKindOfClass:[NSNumber class]]) return 0;
+	return CGRecentsCountOrDefault([value unsignedLongLongValue]);
+}
+
 NSArray<NSString *> *CGPrefPrefixes(void) {
 	id value = CGPrefObject(@"Prefixes");
 	if (![value isKindOfClass:[NSArray class]]) return @[];

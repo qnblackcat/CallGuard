@@ -1,6 +1,6 @@
 "GENERAL_LABEL" = "Chung";
 "GENERAL_FOOTER" = "Cuộc gọi sẽ bị chặn âm thầm (không chuông, không hiện màn hình)\n\nSố đã lưu trong danh bạ sẽ không bị chặn theo mặc định";
-"ENABLED_LABEL" = "Bật CallGuard";
+"ENABLED_LABEL" = "Bật";
 "OPTIONS_LABEL" = "Tuỳ chọn";
 "OPTIONS_FOOTER" = "Ẩn thông báo gọi nhỡ: thông báo gọi nhỡ sẽ không hiện, nhưng cuộc gọi đã chặn vẫn sẽ được lưu trong mục Gần đây\n\nChặn cả số trong Danh bạ: bật thì số đã lưu trong Danh bạ cũng bị chặn nếu khớp quy tắc chặn\n\nBỏ qua số mình đã gọi đi: số bạn đã gọi và còn trong mục Gần đây sẽ không bị chặn. Xoá khỏi mục Gần đây để chặn lại";
 "HIDEMISSEDALERT_LABEL" = "Ẩn thông báo gọi nhỡ";
@@ -19,5 +19,9 @@
 "TWITTER_LABEL" = "Twitter (Đạt)";
 "SOURCECODE_LABEL" = "Mã nguồn (GitHub)";
 "OTHER_LABEL" = "Cài đặt khác";
-"OTHER_FOOTER" = "Hiện hộp thoại xác nhận trước khi gọi từ Bàn phím, Gần đây hoặc Mục ưa thích. Cuộc gọi bắt đầu từ chỗ khác (Danh bạ, Siri…) không bị ảnh hưởng";
+"OTHER_FOOTER" = "\"Xác nhận khi gọi\": Hiện hộp thoại xác nhận trước khi gọi từ Bàn phím, Gần đây hoặc Mục ưa thích. Cuộc gọi bắt đầu từ chỗ khác (Danh bạ, Siri…) không bị ảnh hưởng";
 "CONFIRMCALLS_LABEL" = "Xác nhận khi gọi";
+"RECENTS_COUNT_LABEL" = "Giới hạn cuộc gọi gần đây";
+"RECENTS_IOS_DEFAULT" = "Mặc định iOS";
+"SHOW_RECENTS_TIME_LABEL" = "Hiện giờ cuộc gọi";
+"RECENTS_FOOTER" = "Giới hạn cuộc gọi gần đây: đặt số cuộc gọi tối đa có thể hiện trong tab Gần đây";

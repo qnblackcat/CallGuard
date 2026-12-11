@@ -1,6 +1,7 @@
-// MobilePhone (the Phone app): optional "Are you sure you want to call?" alert for calls placed from Keypad / Recents / Favorites.
+// MobilePhone: call confirmation and Recents settings.
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <objc/runtime.h>
 #import "CGPrivate.h"
 #import "CGPolicy.h"
 #import "CGLog.h"
@@ -19,6 +20,174 @@
 - (id)favoritesEntryAtIndex:(NSInteger)index;
 - (void)tableView:(id)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 @end
+
+@interface CHManager : NSObject
+- (NSArray *)fetchRecentCallsSyncWithCoalescing:(BOOL)coalescing;
+@end
+
+@interface SyncManager : NSObject
+- (NSPredicate *)predicateForLimits:(NSDictionary *)limits;
+- (NSArray *)fetchCallsWithPredicate:(NSPredicate *)predicate
+                    sortDescriptors:(NSArray<NSSortDescriptor *> *)sortDescriptors
+                              limit:(NSUInteger)limit offset:(NSUInteger)offset batchSize:(NSUInteger)batchSize;
+@end
+
+@interface TUCallHistoryController : NSObject
+- (void)setCallHistoryManager:(CHManager *)manager;
+@end
+
+static char sRecentsManagerKey;
+static _Thread_local NSUInteger sRecentsFetchCount;
+
+typedef struct {
+	void *controller;
+	NSArray *__strong *sourceCalls;
+	NSUInteger limit;
+} CGLegacyRecentsUpdate;
+
+static _Thread_local CGLegacyRecentsUpdate *sLegacyRecentsUpdate;
+
+%group RecentsFetch
+
+%hook TUCallHistoryController
+
+- (void)setCallHistoryManager:(CHManager *)manager {
+	if (manager) objc_setAssociatedObject(manager, &sRecentsManagerKey, @YES, OBJC_ASSOCIATION_RETAIN);
+	%orig;
+}
+
+%end
+
+%hook CHManager
+
+- (NSArray *)fetchRecentCallsSyncWithCoalescing:(BOOL)coalescing {
+	if (!objc_getAssociatedObject(self, &sRecentsManagerKey)) return %orig;
+
+	NSUInteger previousCount = sRecentsFetchCount;
+	sRecentsFetchCount = CGPhoneRecentsCount();
+	@try {
+		return %orig;
+	} @finally {
+		sRecentsFetchCount = previousCount;
+	}
+}
+
+%end
+%end
+
+%group LegacyRecents
+
+%hook SyncManager
+
+- (NSArray *)fetchObjectsWithLimits:(NSDictionary *)limits {
+	// The older fetch has a fixed 200-record limit. Use Apple's bounded query with the same filters and date order.
+	if (sRecentsFetchCount <= 200) return %orig;
+	NSPredicate *predicate = [self predicateForLimits:limits];
+	NSSortDescriptor *newestFirst = [NSSortDescriptor sortDescriptorWithKey:@"date" ascending:NO];
+	NSArray *calls = [self fetchCallsWithPredicate:predicate sortDescriptors:@[newestFirst]
+	                                       limit:sRecentsFetchCount offset:0 batchSize:0];
+	return calls ?: %orig;
+}
+
+%end
+
+%hook CHManager
+
+- (NSArray *)recentCalls {
+	NSArray *calls = %orig;
+	if (sLegacyRecentsUpdate && objc_getAssociatedObject(self, &sRecentsManagerKey)) {
+		*sLegacyRecentsUpdate->sourceCalls = calls;
+	}
+	return calls;
+}
+
+- (NSArray *)recentCallsWithPredicate:(NSPredicate *)predicate {
+	NSArray *calls = %orig;
+	if (sLegacyRecentsUpdate && objc_getAssociatedObject(self, &sRecentsManagerKey)) {
+		*sLegacyRecentsUpdate->sourceCalls = calls;
+	}
+	return calls;
+}
+
+%end
+
+%hook TUCallHistoryController
+
+- (dispatch_block_t)callHistoryManagerRecentCallsDispatchBlock {
+	dispatch_block_t update = %orig;
+	if (!update) return nil;
+
+	return ^{
+		NSUInteger limit = CGPhoneRecentsCount();
+		if (!limit) {
+			update();
+			return;
+		}
+		NSArray *sourceCalls = nil;
+		CGLegacyRecentsUpdate context = { (__bridge void *)self, &sourceCalls, limit };
+		CGLegacyRecentsUpdate *previousUpdate = sLegacyRecentsUpdate;
+		sLegacyRecentsUpdate = &context;
+		@try {
+			update();
+		} @finally {
+			sLegacyRecentsUpdate = previousUpdate;
+		}
+	};
+}
+
+- (void)setRecentCalls:(NSArray *)calls {
+	CGLegacyRecentsUpdate *context = sLegacyRecentsUpdate;
+	// The dispatcher has already applied its normal filtering and grouping when it slices the first 100.
+	if (context && context->controller == (__bridge void *)self && calls.count == 100) {
+		NSArray *sourceCalls = *context->sourceCalls;
+		if (sourceCalls.count > calls.count && sourceCalls.firstObject == calls.firstObject &&
+		    sourceCalls[calls.count - 1] == calls.lastObject) {
+			calls = [sourceCalls subarrayWithRange:NSMakeRange(0, MIN(context->limit, sourceCalls.count))];
+		}
+	}
+	%orig(calls);
+}
+
+%end
+%end
+
+%group PagedRecents
+
+%hook TUCallHistoryController
+
+- (NSUInteger)callHistoryControllerCallHistoryFetchLimit {
+	// Both Recents list updates and Phone's decision to request another page use this limit.
+	NSUInteger limit = CGPhoneRecentsCount();
+	return limit ?: %orig;
+}
+
+%end
+
+%hook PHRecentsController
+
+- (void)checkRecentMissedCallCount {
+	// Phone can otherwise start loading extra pages after an update, before scrolling begins.
+	if (!CGPhoneRecentsCount()) %orig;
+}
+
+%end
+
+%hook TUFeatureFlags
+
+- (BOOL)increaseCallHistoryEnabled {
+	return CGPhoneRecentsCount() != 0 || %orig;
+}
+
+%end
+
+%hook CHFeatureFlags
+
+- (BOOL)increaseCallHistoryEnabled {
+	return CGPhoneRecentsCount() != 0 || %orig;
+}
+
+%end
+%end
 
 static BOOL sBypassConfirm = NO;    // set while we re-run the original call action after the user said yes
 static BOOL sConfirmShowing = NO;   // a second tap while the alert is up is ignored
@@ -151,4 +320,18 @@ static void CGConfirmCall(NSString *who, void (^proceed)(void), void (^cancel)(v
 	CGPolicyInit();
 	CGLog(@"loaded in %@", process);
 	%init(Phone);
+
+	NSInteger version = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
+	Class manager = %c(CHManager);
+	Class controller = %c(TUCallHistoryController);
+	if ((version == 15 || version == 16) &&
+	    [manager instancesRespondToSelector:@selector(fetchRecentCallsSyncWithCoalescing:)] &&
+	    [controller instancesRespondToSelector:@selector(setCallHistoryManager:)] &&
+	    [controller instancesRespondToSelector:@selector(callHistoryManagerRecentCallsDispatchBlock)] &&
+	    [%c(SyncManager) instancesRespondToSelector:@selector(fetchCallsWithPredicate:sortDescriptors:limit:offset:batchSize:)]) {
+		%init(RecentsFetch);
+		%init(LegacyRecents);
+	} else if (version == 17 && [controller instancesRespondToSelector:@selector(callHistoryControllerCallHistoryFetchLimit)]) {
+		%init(PagedRecents);
+	}
 }

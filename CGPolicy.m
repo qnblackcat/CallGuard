@@ -15,6 +15,37 @@ static BOOL sConfirmCalls = NO;     // read from prefs in callservicesd, publish
 static BOOL sIsPhoneApp = NO;
 
 #define CG_CONFIRM_STATE "com.qn.callguard/confirmstate"
+#define CG_RECENTS_STATE "com.qn.callguard/recentscount"
+
+// The time flag (2048) is separate from the Recents count.
+static const uint64_t CGRecentsTimeFlag = 1ULL << 11;
+
+static void CGPublishRecentsSettings(void) {
+	static int token = -1;
+	if (token < 0 && notify_register_check(CG_RECENTS_STATE, &token) != NOTIFY_STATUS_OK) { token = -1; return; }
+	uint64_t state = CGPrefRecentsCount();
+	if (CGPrefBool(@"ShowRecentsTime", NO)) state |= CGRecentsTimeFlag;
+	notify_set_state(token, state);
+}
+
+static uint64_t CGPhoneRecentsState(void) {
+	static int token = -1;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		if (notify_register_check(CG_RECENTS_STATE, &token) != NOTIFY_STATUS_OK) token = -1;
+	});
+	uint64_t state = 0;
+	if (token < 0 || notify_get_state(token, &state) != NOTIFY_STATUS_OK) return 0;
+	return state;
+}
+
+NSUInteger CGPhoneRecentsCount(void) {
+	return CGRecentsCountOrDefault(CGPhoneRecentsState() & ~CGRecentsTimeFlag);
+}
+
+BOOL CGPhoneShowsRecentsTime(void) {
+	return (CGPhoneRecentsState() & CGRecentsTimeFlag) != 0;
+}
 
 static void CGPublishConfirmState(void) {
 	static int token = -1;
@@ -39,7 +70,10 @@ static void CGReloadPrefs(void) {
 	sConfirmCalls = CGPrefBool(@"ConfirmCalls", NO);
 	CGDebugOn = CGPrefBool(@"Debug", NO);
 	sPrefixes = CGPrefPrefixes();
-	if (!sIsPhoneApp) CGPublishConfirmState();
+	if (!sIsPhoneApp) {
+		CGPublishConfirmState();
+		CGPublishRecentsSettings();
+	}
 	CGLog(@"prefs: enabled=%d hideMissedAlert=%d allowCalled=%d blockContacts=%d confirmCalls=%d prefixes=%lu", sEnabled, sHideMissedAlert, sAllowCalled, sBlockContacts, sConfirmCalls, (unsigned long)sPrefixes.count);
 }
 

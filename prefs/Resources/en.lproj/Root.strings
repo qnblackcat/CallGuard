@@ -1,6 +1,6 @@
 "GENERAL_LABEL" = "General";
 "GENERAL_FOOTER" = "Calls are blocked silently (no ringing, no call screen)\n\nNumbers saved in Contacts are not blocked by default";
-"ENABLED_LABEL" = "Enable CallGuard";
+"ENABLED_LABEL" = "Enable";
 "OPTIONS_LABEL" = "Options";
 "OPTIONS_FOOTER" = "Hide missed call alert: Blocked call notifications will not appear, but the calls are still saved in Recents\n\nBlock contacts: when on, numbers saved in Contacts are also blocked if they match a block rule\n\nIgnore numbers in Recents: numbers you have called that are still in Recents will not be blocked. Remove them from Recents to block them again";
 "HIDEMISSEDALERT_LABEL" = "Hide missed call alert";
@@ -19,5 +19,9 @@
 "TWITTER_LABEL" = "Twitter (Đạt)";
 "SOURCECODE_LABEL" = "Source Code (GitHub)";
 "OTHER_LABEL" = "Other settings";
-"OTHER_FOOTER" = "Show a confirmation alert before placing a call from Keypad, Recents or Favorites. Calls started from anywhere else (Contacts, Siri…) are not affected.";
+"OTHER_FOOTER" = "Confirm before calling: show a confirmation alert before placing a call from Keypad, Recents or Favorites. Calls started from anywhere else (Contacts, Siri…) are not affected";
 "CONFIRMCALLS_LABEL" = "Confirm before calling";
+"RECENTS_COUNT_LABEL" = "Recents log limit";
+"RECENTS_IOS_DEFAULT" = "iOS Default";
+"SHOW_RECENTS_TIME_LABEL" = "Show call time";
+"RECENTS_FOOTER" = "Recents log limit: set the maximum number of items in Recents";

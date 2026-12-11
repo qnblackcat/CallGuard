@@ -20,6 +20,8 @@ BOOL CGNumberMatchesPrefixes(NSString *normalizedNumber, NSArray<NSString *> *pr
 id CGPrefObject(NSString *key);
 BOOL CGPrefBool(NSString *key, BOOL fallback);
 NSArray<NSString *> *CGPrefPrefixes(void);
+NSUInteger CGRecentsCountOrDefault(uint64_t count);
+NSUInteger CGPrefRecentsCount(void);
 void CGPrefSet(NSString *key, id value);      // also posts CG_PREFS_CHANGED
 void CGPrefRefresh(void);                      // drop the cache before re-reading (after CG_PREFS_CHANGED)
 

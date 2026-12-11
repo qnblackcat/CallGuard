@@ -17,9 +17,10 @@ void CGPolicyInit(void);
 BOOL CGShouldBlock(id controller, id subject, TUHandle *handle, BOOL telephony);
 BOOL CGShouldDropNotification(UNNotificationRequest *request);
 
-// MobilePhone. The Phone app is sandboxed and cannot read our preferences domain, so callservicesd publishes the
-// "confirm before calling" switch as the state of a Darwin notification and the Phone app reads that state.
+// MobilePhone reads its settings from Darwin notification state published by callservicesd.
 BOOL CGPhoneConfirmCalls(void);
+NSUInteger CGPhoneRecentsCount(void);         // zero uses the iOS defaults
+BOOL CGPhoneShowsRecentsTime(void);
 
 #ifdef __cplusplus
 }

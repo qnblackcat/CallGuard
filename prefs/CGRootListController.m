@@ -17,6 +17,19 @@
 - (NSArray *)specifiers {
 	if (!_specifiers) {
 		_specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
+		NSInteger version = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
+		if (version >= 15 && version <= 17) {
+			PSSpecifier *group = [self specifierForID:@"otherSettingsGroup"];
+			NSBundle *bundle = [NSBundle bundleForClass:CGRootListController.class];
+			NSString *footer = [bundle localizedStringForKey:@"OTHER_FOOTER" value:nil table:@"Root"];
+			NSString *recents = [bundle localizedStringForKey:@"RECENTS_FOOTER" value:nil table:@"Root"];
+			[group setProperty:[NSString stringWithFormat:@"%@\n\n%@", footer, recents] forKey:@"footerText"];
+		} else {
+			for (NSString *identifier in @[@"recentsCount", @"showRecentsTime"]) {
+				PSSpecifier *row = [self specifierForID:identifier];
+				if (row) [_specifiers removeObject:row];
+			}
+		}
 		// the saved prefixes go between the block-list group and the Add button
 		PSSpecifier *group = nil;
 		for (PSSpecifier *specifier in _specifiers) {
@@ -41,6 +54,10 @@
 		}
 	}
 	return _specifiers;
+}
+
+- (NSNumber *)recentsCount:(__unused PSSpecifier *)specifier {
+	return @(CGPrefRecentsCount());
 }
 
 // Show or hide the log buttons when the Debug switch is flipped
