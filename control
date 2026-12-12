@@ -1,6 +1,6 @@
 Package: com.qn.callguard
 Name: CallGuard
-Depends: mobilesubstrate, preferenceloader
+Depends: mobilesubstrate, preferenceloader, firmware (>= 14.0)
 Version: 1.1.0
 Architecture: iphoneos-arm
 Description: Silently blocks incoming SIM calls from a whole range of numbers by prefix
